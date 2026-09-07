@@ -11,15 +11,22 @@ const store = usePlanningStore()
   <section class="week" aria-labelledby="week-heading">
     <header class="head">
       <h2 id="week-heading">
-        Settimana <span class="range">{{ longDay(store.rangeStart) }} – {{ longDay(store.rangeEnd) }}</span>
+        <span class="range">{{ longDay(store.rangeStart) }} – {{ longDay(store.rangeEnd) }}</span>
       </h2>
       <div class="nav">
-        <button @click="store.setWeek(-1)" aria-label="Settimana precedente">‹</button>
+        <select v-model.number="store.dayCount" aria-label="Giorni mostrati">
+          <option :value="2">2 giorni</option>
+          <option :value="3">3 giorni</option>
+          <option :value="4">4 giorni</option>
+          <option :value="5">Lun–ven</option>
+          <option :value="7">Settimana</option>
+        </select>
+        <button @click="store.setWeek(-1)" aria-label="Giorni precedenti">‹</button>
         <button @click="store.goToday()">Oggi</button>
-        <button @click="store.setWeek(1)" aria-label="Settimana successiva">›</button>
+        <button @click="store.setWeek(1)" aria-label="Giorni successivi">›</button>
       </div>
     </header>
-    <div class="grid">
+    <div class="grid" :style="{ gridTemplateColumns: `repeat(${store.dayCount}, minmax(96px, 1fr))` }">
       <DayColumn v-for="day in store.calendar" :key="day.day" :day="day" />
     </div>
   </section>
@@ -33,13 +40,14 @@ const store = usePlanningStore()
 }
 h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .06em; margin: 0; color: var(--text-dim); }
 .range { text-transform: none; letter-spacing: 0; }
-.nav { display: flex; gap: 4px; }
+.nav { display: flex; gap: 4px; align-items: center; }
+.nav select { min-height: var(--tap); }
 .nav button { min-width: var(--tap); padding: 0 12px; }
 .grid {
   display: grid;
-  /* 96px: sette giorni entrano in un desktop normale senza scroll orizzontale,
-     e sotto quella soglia il contenitore scrolla per conto suo. */
-  grid-template-columns: repeat(7, minmax(96px, 1fr));
+  /* 96px: sotto questa soglia una colonna non è leggibile, e il contenitore
+     scrolla in orizzontale invece di stringere ancora. Quante colonne lo dice
+     store.dayCount, inline. */
   gap: 8px;
   padding: 0 12px 12px;
   overflow-x: auto;

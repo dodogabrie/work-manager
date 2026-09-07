@@ -8,7 +8,7 @@
    I componenti non parlano con l'API: chiamano solo le azioni di qui. */
 
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import { ApiError, api } from '../api/client'
 import type {
@@ -54,7 +54,11 @@ const NEUTRAL = '#8a8a84'
 
 export const usePlanningStore = defineStore('planning', () => {
   const today = ref(iso(new Date()))
-  const anchor = ref(weekStart(new Date()))          // lunedì visualizzato
+  const anchor = ref(weekStart(new Date()))          // primo giorno visualizzato
+  /* Quanti giorni mostra il calendario. Cinque di default: il weekend non si
+     pianifica, e una settimana intera su cinque colonne è tutto spazio vuoto.
+     La scelta resta fra le sessioni, come le larghezze dei pannelli. */
+  const dayCount = ref(Number(globalThis.localStorage?.getItem('wp.dayCount')) || 5)
   const planVersion = ref(0)
 
   const queue = ref<Task[]>([])                      // ordine mostrato (può essere l'intenzione)
@@ -76,7 +80,7 @@ export const usePlanningStore = defineStore('planning', () => {
   const stale = ref(false)
 
   const weekDays = computed(() =>
-    Array.from({ length: 7 }, (_, i) => iso(addDays(anchor.value, i))),
+    Array.from({ length: dayCount.value }, (_, i) => iso(addDays(anchor.value, i))),
   )
   const rangeStart = computed(() => weekDays.value[0])
   const rangeEnd = computed(() => weekDays.value[6])
@@ -253,15 +257,24 @@ export const usePlanningStore = defineStore('planning', () => {
     })
   }
 
+  /* Con cinque giorni o più si salta di settimana in settimana, altrimenti
+     "avanti" da lunedì atterrerebbe di sabato. Sotto, si scorre di quanti
+     giorni si vedono. */
   async function setWeek(delta: number) {
-    anchor.value = addDays(anchor.value, delta * 7)
+    anchor.value = addDays(anchor.value, delta * (dayCount.value >= 5 ? 7 : dayCount.value))
     await loadWindow()
   }
 
   async function goToday() {
-    anchor.value = weekStart(new Date())
+    // Una vista corta parte da oggi; una settimanale dal suo lunedì.
+    anchor.value = dayCount.value >= 5 ? weekStart(new Date()) : new Date()
     await loadWindow()
   }
+
+  watch(dayCount, (n) => {
+    globalThis.localStorage?.setItem('wp.dayCount', String(n))
+    void loadWindow()
+  })
 
   /**
    * §14 / R9: la nuova posizione è solo un'intenzione. La coda mostra subito
@@ -396,7 +409,7 @@ export const usePlanningStore = defineStore('planning', () => {
   }
 
   return {
-    today, anchor, planVersion, queue, serverQueue, segments, days, projects, inbox,
+    today, anchor, dayCount, planVersion, queue, serverQueue, segments, days, projects, inbox,
     proposal, loading, busy, error, stale,
     weekDays, rangeStart, rangeEnd, projectById, taskById,
     calendar, impact, warnings, conflicts, blocked, hasProposal, movedTaskIds,

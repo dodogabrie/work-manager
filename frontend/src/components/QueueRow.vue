@@ -97,9 +97,14 @@ function pick(target: number) {
   border: none; background: none; color: var(--text-dim);
   font-size: 15px; line-height: 1;
 }
-@media (max-width: 560px) {
-  /* Stesso motivo dell'Inbox: il titolo prima di tutto. */
-  .body { flex-basis: 100%; order: -1; }
+/* Quanto è stretta la riga non dipende più dalla finestra ma dalla coda, che
+   ora si trascina: la soglia la decide il contenitore (.rows), non il viewport.
+   Sotto i 380px `display: contents` scioglie .body, così titolo e maniglie
+   restano sulla stessa riga e i tag scendono sotto a piena larghezza. */
+@container (max-width: 380px) {
+  .body { display: contents; }
+  .title { flex: 1; min-width: 0; }
+  .meta { flex-basis: 100%; }
 }
 
 .desc {
@@ -135,7 +140,7 @@ function pick(target: number) {
 .meta { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
 /* Con la coda stretta un nome di progetto lungo deve andare a capo dentro il
    tag, non sfondare il pannello. */
-.meta .tag { min-width: 0; overflow-wrap: anywhere; }
+.meta .tag { min-width: 0; overflow-wrap: break-word; }
 .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .project { background: var(--surface-2); }
 .fixed { background: var(--danger-soft); color: var(--danger); }

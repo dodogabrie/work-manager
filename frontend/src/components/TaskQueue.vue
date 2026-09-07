@@ -99,7 +99,11 @@ function confirmAfter() {
 }
 h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .06em; margin: 0; color: var(--text-dim); }
 .count { font-size: 12px; color: var(--text-dim); }
-.rows { list-style: none; margin: 0; padding: 0; overflow-y: auto; }
+.rows {
+  list-style: none; margin: 0; padding: 0; overflow-y: auto;
+  /* le righe si adattano alla larghezza della coda, non a quella dello schermo */
+  container-type: inline-size;
+}
 .empty { padding: 24px 16px; color: var(--text-dim); }
 .ghost { opacity: .4; }
 .after-picker { margin: 0 12px 8px; padding: 10px; display: grid; gap: 8px; }
