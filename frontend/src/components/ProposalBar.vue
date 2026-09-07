@@ -74,7 +74,7 @@ function onPointerUp(e: PointerEvent) {
       </li>
     </ul>
 
-    <div v-if="expanded" class="detail">
+    <div class="detail" :class="{ open: expanded }">
       <ImpactSummary />
     </div>
 
@@ -108,10 +108,14 @@ function onPointerUp(e: PointerEvent) {
 .list li { padding: 2px 0; }
 .danger { background: var(--danger-soft); color: var(--danger); }
 .warn { background: var(--warning-soft); color: var(--warning); }
-.detail { margin-top: 10px; }
+/* Il before/after è il punto della proposal: su desktop è sempre visibile,
+   su mobile sta dietro al grabber perché la barra non copra il piano. */
+.detail { display: none; margin-top: 10px; }
+.detail.open { display: block; }
 
 @media (min-width: 1024px) {
   .grabber { display: none; }
+  .detail { display: block; }
   .line { flex-direction: row; align-items: center; justify-content: space-between; padding-top: 10px; }
   .actions button { flex: none; min-width: 120px; }
 }

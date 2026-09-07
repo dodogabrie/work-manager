@@ -72,7 +72,6 @@ function confirmAfter() {
       :delay-on-touch-only="true"
       :touch-start-threshold="6"
       :scroll-sensitivity="80"
-      :force-fallback="true"
       ghost-class="ghost"
       @end="onEnd"
     >

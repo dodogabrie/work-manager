@@ -120,7 +120,10 @@ function pick(target: number) {
   padding: 8px 6px 8px 2px;
   border-bottom: 1px solid var(--border);
   background: var(--surface);
+  /* Trascinando si selezionava il testo della riga invece di spostarla. */
+  user-select: none;
 }
+.desc { user-select: text; }
 .row.moved { background: var(--accent-soft); }
 .grip { color: var(--text-dim); cursor: grab; touch-action: none; padding: 0 4px; }
 .pos {
