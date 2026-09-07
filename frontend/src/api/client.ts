@@ -22,7 +22,10 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   }
   if (!res.ok) {
     const detail = await res.json().catch(() => undefined)
-    throw new ApiError(res.status, detail?.detail ?? res.statusText, detail)
+    // FastAPI risponde ai 422 con una lista di oggetti: mostrarla così com'è
+    // significa scrivere "[object Object]" in faccia all'utente.
+    const message = typeof detail?.detail === 'string' ? detail.detail : res.statusText
+    throw new ApiError(res.status, message, detail)
   }
   return res.status === 204 ? (undefined as T) : res.json()
 }

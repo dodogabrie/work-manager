@@ -83,7 +83,7 @@ export const usePlanningStore = defineStore('planning', () => {
     Array.from({ length: dayCount.value }, (_, i) => iso(addDays(anchor.value, i))),
   )
   const rangeStart = computed(() => weekDays.value[0])
-  const rangeEnd = computed(() => weekDays.value[6])
+  const rangeEnd = computed(() => weekDays.value[weekDays.value.length - 1])
 
   const projectById = computed(() => new Map(projects.value.map((p) => [p.id, p])))
   // Anche i task ancora in Inbox: una proposal pendente può già mostrarli nel
