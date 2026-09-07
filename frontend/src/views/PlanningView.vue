@@ -3,6 +3,7 @@ import { onMounted, ref, watch } from 'vue'
 
 import DayList from '../components/DayList.vue'
 import ProposalBar from '../components/ProposalBar.vue'
+import ResizeHandle from '../components/ResizeHandle.vue'
 import QuickAdd from '../components/QuickAdd.vue'
 import StatBar from '../components/StatBar.vue'
 import TaskQueue from '../components/TaskQueue.vue'
@@ -17,6 +18,10 @@ const store = usePlanningStore()
 const { grid, desktop } = useBreakpoint()
 
 const tab = ref<'queue' | 'plan'>('queue')
+
+/* Quanto spazio prende la coda rispetto al calendario: dipende da quanto sono
+   lunghi i titoli dei task, che è una cosa che sa solo chi li ha scritti. */
+const queueWidth = ref(340)
 
 /* Quando un riordino genera un'anteprima, la tab Piano lo segnala. */
 watch(() => store.hasProposal, (now) => { if (now && !desktop.value) badge.value = true })
@@ -47,7 +52,14 @@ onMounted(() => store.load())
 
     <!-- Desktop: coda a sinistra, planning a destra. -->
     <div v-if="desktop" class="split">
-      <div class="pane left"><TaskQueue /></div>
+      <div class="pane left" :style="{ width: queueWidth + 'px' }"><TaskQueue /></div>
+      <ResizeHandle
+        v-model="queueWidth"
+        storage-key="wp.queueWidth"
+        label="Larghezza della coda"
+        :min="260"
+        :max="720"
+      />
       <div class="pane right"><WeekCalendar /></div>
     </div>
 
@@ -101,8 +113,10 @@ onMounted(() => store.load())
 }
 
 @media (min-width: 1024px) {
-  .split { flex: 1; display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 12px; min-height: 0; padding: 0 12px; }
-  .left { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
-  .right { min-width: 0; }
+  .split { flex: 1; display: flex; gap: 4px; min-height: 0; padding: 0 12px; }
+  /* min-width:0 perché un flex item non scende sotto il proprio min-content:
+     senza, la maniglia si rifiuta di stringere oltre il tag più lungo. */
+  .left { flex: none; min-width: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+  .right { flex: 1; min-width: 0; }
 }
 </style>

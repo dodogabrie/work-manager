@@ -132,7 +132,10 @@ function pick(target: number) {
 }
 .body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .title { font-weight: 500; overflow-wrap: anywhere; }
-.meta { display: flex; flex-wrap: wrap; gap: 4px; }
+.meta { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+/* Con la coda stretta un nome di progetto lungo deve andare a capo dentro il
+   tag, non sfondare il pannello. */
+.meta .tag { min-width: 0; overflow-wrap: anywhere; }
 .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .project { background: var(--surface-2); }
 .fixed { background: var(--danger-soft); color: var(--danger); }

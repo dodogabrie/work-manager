@@ -1,11 +1,19 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
+
+import ResizeHandle from './components/ResizeHandle.vue'
+import { useBreakpoint } from './composables/useBreakpoint'
 
 /* Navigazione laterale su desktop, barra in basso su mobile (pollice).
    La Manager View e il login non hanno navigazione: sono superfici a sé. */
 const route = useRoute()
 const chrome = computed(() => !['share', 'login'].includes(String(route.name)))
+
+/* Su desktop la nav è larga quanto l'utente decide: i nomi dei progetti e
+   delle sezioni non stanno tutti in 200px. */
+const { desktop } = useBreakpoint()
+const navWidth = ref(200)
 
 const items = [
   { to: '/planning', label: 'Planning', icon: '▤' },
@@ -20,19 +28,32 @@ const items = [
 
 <template>
   <div :class="['shell', { bare: !chrome }]">
-    <nav v-if="chrome" class="nav" aria-label="Sezioni">
+    <nav
+      v-if="chrome"
+      class="nav"
+      aria-label="Sezioni"
+      :style="desktop ? { width: navWidth + 'px' } : undefined"
+    >
       <RouterLink v-for="i in items" :key="i.to" :to="i.to" class="nav-item">
         <span class="icon" aria-hidden="true">{{ i.icon }}</span>
         <span class="label">{{ i.label }}</span>
       </RouterLink>
     </nav>
+    <ResizeHandle
+      v-if="chrome && desktop"
+      v-model="navWidth"
+      storage-key="wp.navWidth"
+      label="Larghezza della barra di navigazione"
+      :min="140"
+      :max="420"
+    />
     <main class="main"><RouterView /></main>
   </div>
 </template>
 
 <style scoped>
 .shell { min-height: 100dvh; display: flex; flex-direction: column; }
-.main { flex: 1; min-height: 0; }
+.main { flex: 1; min-width: 0; min-height: 0; }
 
 /* Mobile: barra in basso, etichette piccole sotto l'icona. */
 .nav {
@@ -66,12 +87,12 @@ const items = [
   .shell { flex-direction: row; }
   .nav {
     order: 0;
+    flex: none;
+    min-width: 0;
     position: static;
     flex-direction: column;
     justify-content: flex-start;
-    width: 200px;
-    border-top: none;
-    border-right: 1px solid var(--border);
+    border-top: none;   /* il bordo destro lo disegna la maniglia di resize */
     padding: 12px 8px;
     gap: 2px;
   }
