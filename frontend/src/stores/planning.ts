@@ -304,6 +304,22 @@ export const usePlanningStore = defineStore('planning', () => {
     }
   }
 
+  /** §15.3: cambiare l'effort è un'intenzione come il riordino — stessa
+   *  proposal, stessa preview, stesso `Applica`. */
+  async function changeEffort(taskId: string, minutes: number) {
+    busy.value = true
+    error.value = ''
+    stale.value = false
+    try {
+      if (proposal.value) await api.post(`/proposals/${proposal.value.id}/reject`)
+      proposal.value = await api.post<Proposal>(`/tasks/${taskId}/effort/change`, { minutes })
+    } catch (e) {
+      error.value = e instanceof ApiError ? e.message : 'Simulazione fallita'
+    } finally {
+      busy.value = false
+    }
+  }
+
   /** Sposta senza drag: serve da tastiera e sulle liste lunghe (menu ⋮). */
   function moveTo(taskId: string, target: number) {
     const ordered = [...queue.value]
@@ -414,7 +430,7 @@ export const usePlanningStore = defineStore('planning', () => {
     weekDays, rangeStart, rangeEnd, projectById, taskById,
     calendar, impact, warnings, conflicts, blocked, hasProposal, movedTaskIds,
     nextDelivery, todayCapacity, confirmedDeliveries,
-    load, setWeek, goToday, reorder, moveTo, apply, discard, recalculate,
+    load, setWeek, goToday, reorder, moveTo, changeEffort, apply, discard, recalculate,
     quickAdd, planFromInbox, discardFromInbox,
   }
 })

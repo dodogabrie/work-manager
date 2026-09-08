@@ -79,3 +79,15 @@ test('il piano confermato resta tale finché la proposal non è applicata', asyn
   expect(store.blocked).toBe(false)
   expect(store.impact).toContain('1 task spostato')
 })
+
+test('ridurre le ore è una proposal, non una modifica al piano', async () => {
+  const store = usePlanningStore()
+  store.anchor = new Date(2026, 8, 7)
+  await store.load()
+
+  await store.changeEffort(A, 120)
+
+  expect(store.hasProposal).toBe(true)
+  expect(store.segments).toHaveLength(1)                       // il piano è intatto
+  expect(store.queue[0].planning_effort_minutes).toBe(480)     // e anche il task
+})

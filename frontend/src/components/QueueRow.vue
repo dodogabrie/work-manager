@@ -18,6 +18,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'move', target: number): void
   (e: 'moveAfter'): void
+  (e: 'effort'): void
 }>()
 
 const menu = ref(false)
@@ -84,6 +85,7 @@ function pick(target: number) {
         <li><button @click="pick(index + 1)" :disabled="index === total - 1">Sposta giù</button></li>
         <li><button @click="pick(total - 1)" :disabled="index === total - 1">Sposta in fondo</button></li>
         <li><button @click="menu = false; emit('moveAfter')">Sposta dopo…</button></li>
+        <li><button @click="menu = false; emit('effort')">Cambia effort…</button></li>
       </ul>
     </span>
 
