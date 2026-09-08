@@ -74,17 +74,48 @@ def bump_plan_version(session: Session) -> int:
 
 # ---------------------------------------------------------------- lettura
 
+#: Quanto indietro può tornare una ri-pianificazione: i giorni appena passati
+#: sono ancora riordinabili, perché un segmento nel passato non significa che
+#: quel lavoro sia stato fatto — solo che il piano di ieri lo prevedeva lì.
+REPLAN_BACK_DAYS = 7
+
+
+def replan_start(session: Session, today: date) -> date:
+    """Da che giorno riparte lo scheduler.
+
+    Oggi, salvo che il piano occupi ancora giorni passati e non ancora
+    ancorati: in quel caso si riparte da lì, così un riordino può ridisporre
+    anche quei giorni invece di trovarli murati. Il salto indietro è limitato a
+    `REPLAN_BACK_DAYS` perché altrimenti il piano resterebbe per sempre
+    inchiodato al primo giorno mai pianificato.
+    """
+    floor = today - timedelta(days=REPLAN_BACK_DAYS)
+    days = [
+        s.day
+        for s in session.scalars(
+            select(PlanningSegment).where(
+                PlanningSegment.locked.is_(False),
+                PlanningSegment.day >= floor,
+                PlanningSegment.day < today,
+            )
+        )
+    ]
+    return min(days, default=today)
+
+
 def frozen_segments(
     session: Session, horizon_start: date | None = None
 ) -> list[DomainSegment]:
     """Segmenti che la ri-simulazione non può muovere (§32.2.8).
 
     Sono quelli marcati `locked` e — se si pianifica da `horizon_start` — quelli
-    già nel passato: lo scheduler non li rigenererebbe e andrebbero persi.
+    più vecchi dell'orizzonte: lo scheduler non li rigenererebbe e andrebbero
+    persi. Il flag `locked` resta quello vero: un segmento tenuto fermo solo
+    perché fuori orizzonte non deve diventare lavoro ancorato per sempre.
     """
     rows = session.scalars(select(PlanningSegment)).all()
     return [
-        DomainSegment(str(s.task_id), s.day, s.minutes, locked=True)
+        DomainSegment(str(s.task_id), s.day, s.minutes, locked=s.locked)
         for s in rows
         if s.locked or (horizon_start is not None and s.day < horizon_start)
     ]

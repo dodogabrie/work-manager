@@ -30,9 +30,10 @@ def schedule(
     from "now".
     """
     # §32.2.8: locked segments consume capacity in their day and are never moved.
-    segments: list[PlanningSegment] = [
-        PlanningSegment(s.task_id, s.date, s.minutes, locked=True) for s in locked_segments
-    ]
+    # Their own `locked` flag is carried through untouched: being immovable in
+    # this run is not the same as being anchored work, and only the latter must
+    # survive into the next plan.
+    segments: list[PlanningSegment] = list(locked_segments)
     used: dict[date, int] = {}
     for seg in segments:
         used[seg.date] = used.get(seg.date, 0) + seg.minutes

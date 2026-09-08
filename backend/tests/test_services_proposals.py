@@ -118,3 +118,25 @@ def test_approved_proposal_cannot_be_approved_twice(session):
     with pytest.raises(proposals.ProposalNotPendingError):
         proposals.approve(session, proposal.id)
     assert session.query(PlanningSnapshot).count() == 1
+
+
+def test_the_days_just_gone_are_replanned_not_walled_in(session):
+    """Un segmento nel passato non è lavoro svolto, solo il piano di ieri.
+
+    Finché nessuno lo ancora completando il task, quei giorni restano
+    riordinabili: l'orizzonte arretra fino a loro invece di trovarli murati.
+    """
+    task = tasks.quick_add(session, "A", planning_effort_minutes=480)
+    proposals.approve(
+        session, tasks.change_status(session, task.id, TaskStatus.PLANNED, MON).id
+    )
+    assert [(s.day, s.minutes, s.locked)
+            for s in session.query(PlanningSegment)] == [(MON, 480, False)]
+
+    # Il giorno dopo l'effort scende: lunedì va ripianificato, non lasciato a 480'.
+    proposals.approve(
+        session, tasks.propose_effort_change(session, task.id, 240, date(2026, 1, 6)).id
+    )
+
+    assert [(s.day, s.minutes, s.locked)
+            for s in session.query(PlanningSegment)] == [(MON, 240, False)]

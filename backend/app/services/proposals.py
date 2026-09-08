@@ -66,7 +66,7 @@ class ProposalNotPendingError(ProposalError):
 # ---------------------------------------------------------------- simulazione
 
 def _projected_locked(
-    session: Session, intent: dict[str, Any], horizon_start: date
+    session: Session, intent: dict[str, Any], horizon_start: date, today: date
 ) -> list[DomainSegment]:
     """Segmenti congelati come sarebbero dopo l'intent.
 
@@ -77,12 +77,12 @@ def _projected_locked(
     frozen = [s for s in planning.frozen_segments(session, horizon_start)
               if s.task_id not in completed]
     for task_id, actual in completed.items():
-        frozen.extend(_completed_segments(session, task_id, actual, horizon_start))
+        frozen.extend(_completed_segments(session, task_id, actual, today))
     return frozen
 
 
 def _completed_segments(
-    session: Session, task_id: str, actual: int | None, horizon_start: date
+    session: Session, task_id: str, actual: int | None, today: date
 ) -> list[DomainSegment]:
     rows = session.scalars(
         select(PlanningSegment)
@@ -90,7 +90,9 @@ def _completed_segments(
         .order_by(PlanningSegment.day)
     ).all()
     if actual is None:
-        actual = sum(s.minutes for s in rows if s.day < horizon_start)
+        # Il lavoro già svolto sono i giorni passati, non quelli prima
+        # dell'orizzonte: l'orizzonte può arretrare, il calendario no.
+        actual = sum(s.minutes for s in rows if s.day < today)
     out: list[DomainSegment] = []
     left = int(actual)
     for row in rows:
@@ -106,6 +108,10 @@ def _completed_segments(
 
 
 def simulate_intent(session: Session, intent: dict[str, Any], horizon_start: date):
+    # L'orizzonte può arretrare sui giorni passati che il piano occupa ancora
+    # senza esservi ancorato: sono riordinabili come tutti gli altri.
+    today = horizon_start
+    horizon_start = planning.replan_start(session, today)
     capacity = planning.build_capacity(
         session,
         horizon_start,
@@ -121,7 +127,7 @@ def simulate_intent(session: Session, intent: dict[str, Any], horizon_start: dat
     return planning.simulate(
         session, horizon_start,
         queue_override=queue,
-        locked=_projected_locked(session, intent, horizon_start),
+        locked=_projected_locked(session, intent, horizon_start, today),
         capacity=capacity,
     )
 
