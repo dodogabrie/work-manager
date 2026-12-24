@@ -71,3 +71,7 @@ propria capacità) e un test di determinismo.
 Solo **iCalendar**, in entrambe le direzioni: in ingresso si fa polling del feed
 del calendario aziendale, in uscita si espone un feed sottoscrivibile da Outlook
 e Google. Un formato standard invece di due integrazioni proprietarie.
+
+## Licenza
+
+MIT, vedi [LICENSE](LICENSE).
